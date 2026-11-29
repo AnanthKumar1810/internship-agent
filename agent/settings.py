@@ -58,4 +58,4 @@ class Settings:
         if schedule == "github" and (local or len(dispatch) < 24):
             raise ValueError("GitHub dispatch requires a remote HTTPS origin and a 24-character token.")
         return cls(private, bind, port, url, password, dispatch, schedule,
-                   get("AGENT_DAILY_TIME", "19:15"), get("AGENT_TIMEZONE", "Asia/Kolkata"))
+                   get("AGENT_DAILY_TIME", "05:00"), get("AGENT_TIMEZONE", "Asia/Kolkata"))

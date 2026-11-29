@@ -3,7 +3,8 @@ name: Internship Alert Agent
 
 on:
   schedule:
-    - cron: "45 13 * * *" # 19:15 India time
+    - cron: "0 5 * * *"
+      timezone: "Asia/Kolkata"
   workflow_dispatch:
   push:
     branches: [main]
