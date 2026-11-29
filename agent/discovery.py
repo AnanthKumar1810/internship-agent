@@ -1,4 +1,3 @@
-
 import ipaddress
 import json
 import os
@@ -8,6 +7,7 @@ import socket
 import uuid
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 import requests
@@ -128,6 +128,9 @@ class Posting:
 
 
 def inspect(post, fetch=public_get, follow_apply=True):
+    official = check_employer_posting(post, fetch)
+    if official is not None:
+        return official
     try:
         url, code, html = fetch(post.url)
     except (requests.RequestException, OSError, ValueError):
@@ -177,55 +180,177 @@ def inspect(post, fetch=public_get, follow_apply=True):
                    description=description[:30000], status=status)
 
 
-def employer_feeds(fetch=public_get):
-    feeds = json.loads(os.getenv("AGENT_EMPLOYERS", "[]"))
-    for feed in feeds:
-        kind, board, company = feed["type"], feed["board"], feed["company"]
-        if not re.fullmatch(r"[\w-]+", board) or kind not in {"greenhouse", "lever"}:
-            raise ValueError("Configure a valid Greenhouse or Lever board identifier.")
+EMPLOYER_ENDPOINTS = {
+    "ashby": "https://api.ashbyhq.com/posting-api/job-board/{}",
+    "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs?content=true",
+    "lever": "https://api.lever.co/v0/postings/{}?mode=json",
+}
+INDIA_LOCATION = re.compile(
+    r"\b(?:india|bengaluru|bangalore|hyderabad|mumbai|pune|chennai|delhi|gurgaon|gurugram|noida|"
+    r"ahmedabad|visakhapatnam|vizag|kolkata|kochi|thiruvananthapuram|coimbatore|indore|mohali)\b", re.I
+)
+NONTECHNICAL_INTERNSHIP = re.compile(
+    r"\b(?:marketing|sales|recruiting|recruitment|talent acquisition|human resources|"
+    r"product ops|product operations|product user research|product management|"
+    r"program management|project management|legal|accounting)\b", re.I
+)
+FEED_ERRORS = (requests.RequestException, OSError, ValueError, KeyError, TypeError, AttributeError)
+
+
+def read_employer_feed(kind, board, fetch):
+    if kind not in EMPLOYER_ENDPOINTS or not re.fullmatch(r"[A-Za-z0-9_-]+", board):
+        raise ValueError("Invalid public employer board identifier.")
+    _, code, body = fetch(EMPLOYER_ENDPOINTS[kind].format(board), limit=12_000_000)
+    if code != 200:
+        raise ValueError(f"HTTP {code}")
+    data = json.loads(body)
+    rows = data if kind == "lever" else data["jobs"]
+    if not isinstance(rows, list):
+        raise ValueError("Expected a public list of openings.")
+    return rows
+
+
+def job_identity(kind, job):
+    identity = job.get("id")
+    if not identity and kind == "ashby":
+        identity = urlsplit(job.get("jobUrl", "")).path.rstrip("/").rsplit("/", 1)[-1]
+    return str(identity or "")
+
+
+def normalize_employer_job(kind, board, company, job):
+    req, apply_url = "", ""
+    if kind == "greenhouse":
+        if expired(job.get("application_deadline")):
+            return None
+        title, url = job["title"], job["absolute_url"]
+        locations = [job.get("location", {}).get("name")]
+        description = clean_html(job.get("content"))
+        description = clean_html(description) if "<" in description else description
+        req = str(job.get("requisition_id") or "")
+    elif kind == "lever":
+        title, url, apply_url = job["text"], job["hostedUrl"], job.get("applyUrl")
+        categories = job.get("categories") or {}
+        locations = [categories.get("location"), *(categories.get("allLocations") or [])]
+        description = "\n".join([job.get("descriptionPlain") or "", *(
+            (section.get("text") or "") + "\n" + clean_html(section.get("content"))
+            for section in job.get("lists", [])
+        )])
+    else:
+        if job.get("isListed") is not True:
+            return None
+        title, url, apply_url = job["title"], job["jobUrl"], job.get("applyUrl")
+        address = (job.get("address") or {}).get("postalAddress") or {}
+        locations = [job.get("location"), address.get("addressCountry"), *(
+            entry.get("location") for entry in (job.get("secondaryLocations") or [])
+        )]
+        description = job.get("descriptionPlain") or clean_html(job.get("descriptionHtml"))
+    identity = job_identity(kind, job)
+    if not (identity and isinstance(title, str) and title.strip() and isinstance(description, str) and description.strip()):
+        return None
+    location = " | ".join(dict.fromkeys(item.strip() for item in locations if isinstance(item, str) and item.strip()))
+    return Posting(f"{kind}:{board.casefold()}:{identity}", canonical(url), title, company, location,
+                   description[:30000], req, "open", canonical(apply_url) if apply_url else "")
+
+
+def check_employer_posting(post, fetch):
+    url = urlsplit(post.url)
+    kind = {"jobs.ashbyhq.com": "ashby", "jobs.lever.co": "lever",
+            "boards.greenhouse.io": "greenhouse", "job-boards.greenhouse.io": "greenhouse"}.get(url.hostname)
+    if kind is None:
+        identity = dict(parse_qsl(url.query)).get("gh_jid", "")
+        if not re.fullmatch(r"\d+", identity):
+            return None
+        feed = next((item for item in configured_employers(enabled_only=False)
+                     if item["type"] == "greenhouse" and item.get("career_host") == url.hostname), None)
+        if not feed:
+            return None
+        kind, board = "greenhouse", feed["board"]
+    else:
+        pattern = (r"/([A-Za-z0-9_-]+)/jobs/(\d+)/?" if kind == "greenhouse"
+                   else r"/([A-Za-z0-9_-]+)/([a-fA-F0-9-]{36})(?:/(?:apply|application))?/?")
+        matched = re.fullmatch(pattern, url.path)
+        if not matched:
+            return None
+        board, identity = matched.groups()
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", board):
+        return None
+    try:
         if kind == "greenhouse":
-            endpoint = f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs?content=true"
-        else:
-            endpoint = f"https://api.lever.co/v0/postings/{board}?mode=json"
-        try:
-            _, code, body = fetch(endpoint, limit=10_000_000)
+            endpoint = f"https://boards-api.greenhouse.io/v1/boards/{board}/jobs/{identity}"
+            _, code, body = fetch(endpoint, limit=2_000_000)
+            if code in (404, 410):
+                return replace(post, status="closed")
             if code != 200:
-                raise ValueError(f"HTTP {code}")
-            data = json.loads(body)
-            for job in data["jobs"] if kind == "greenhouse" else data:
-                if kind == "greenhouse":
-                    title, url = job["title"], job["absolute_url"]
-                    location, description = job.get("location", {}).get("name", ""), clean_html(job.get("content"))
-                    description = clean_html(description) if "<" in description else description
-                    req = str(job.get("requisition_id") or "")
-                else:
-                    title, url = job["text"], job["hostedUrl"]
-                    location = job.get("categories", {}).get("location", "")
-                    description = "\n".join([job.get("descriptionPlain", ""), *(
-                        section.get("text", "") + "\n" + clean_html(section.get("content"))
-                        for section in job.get("lists", [])
-                    )])
-                    req = ""
-                if description:
-                    yield Posting(f"{kind}:{board}:{job['id']}", canonical(url), title, company,
-                                  location, description[:30000], req, "open")
-        except (requests.RequestException, OSError, ValueError, KeyError, TypeError) as exc:
+                return None
+            rows = [json.loads(body)]
+        else:
+            rows = read_employer_feed(kind, board, fetch)
+        for job in rows:
+            if job_identity(kind, job).casefold() != identity.casefold():
+                continue
+            normalized = normalize_employer_job(kind, board, post.company, job)
+            if normalized:
+                return replace(normalized, source_id=post.source_id, source_url=post.source_url or normalized.source_url)
+            closed = (kind == "ashby" and job.get("isListed") is False) or expired(job.get("application_deadline"))
+            state = "closed" if closed else "unknown"
+            return replace(post, status=state)
+        return replace(post, status="closed")
+    except FEED_ERRORS:
+        return None
+
+
+def configured_employers(*, enabled_only=True):
+    defaults = Path(__file__).parent / "sources" / "employers.json"
+    enabled = not enabled_only or os.getenv("AGENT_USE_DEFAULT_EMPLOYERS", "1") == "1"
+    built_in = json.loads(defaults.read_text(encoding="utf-8")) if enabled else []
+    extra = json.loads(os.getenv("AGENT_EMPLOYERS", "[]"))
+    feeds = {(row["type"], row["board"].casefold()): {"india_only": True, "technical_only": True, **row} for row in built_in}
+    for row in extra:
+        key = (row["type"], row["board"].casefold())
+        feeds[key] = {**feeds.get(key, {}), **row}
+    return feeds.values()
+
+
+def employer_feeds(fetch=public_get):
+    for feed in configured_employers():
+        kind, board, company = feed["type"], feed["board"], feed["company"]
+        try:
+            jobs = read_employer_feed(kind, board, fetch)
+        except FEED_ERRORS as exc:
             print(f"Employer feed {company} unavailable ({type(exc).__name__}).", flush=True)
+            continue
+        matches = 0
+        for job in jobs:
+            try:
+                post = normalize_employer_job(kind, board, company, job)
+                if not post or (feed.get("india_only") and not INDIA_LOCATION.search(post.location)):
+                    continue
+                if feed.get("technical_only") and NONTECHNICAL_INTERNSHIP.search(post.title):
+                    continue
+                if not relevant(post.title, post.location, post.description):
+                    continue
+            except FEED_ERRORS:
+                continue
+            matches += 1
+            yield post
+        print(f"Employer feed {company}: {matches} matching open postings checked.", flush=True)
 
 
 def relevant(title, location, description=""):
     terms = [t.strip().casefold() for t in os.getenv(
-        "AGENT_ROLE_KEYWORDS", ",".join([*config.KEYWORDS, "software", "backend", "voice", "speech", "full stack"])
+        "AGENT_ROLE_KEYWORDS", ",".join([*config.KEYWORDS, "software", "backend", "frontend", "voice", "speech", "full stack",
+                                      "generative ai", "gen ai", "quality assurance", "data engineering"])
     ).split(",") if t.strip()]
     locations = [t.strip().casefold() for t in os.getenv("AGENT_LOCATIONS", "").split(",") if t.strip()]
     header, detail = title.casefold(), description[:2000].casefold()
     return bool(re.search(r"\bintern(?:ship|s)?\b", header) and
                 any(re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", f"{header} {detail}") for term in terms)
-                and (not locations or any(t in location.casefold() for t in locations)))
+                and (not locations or any(t in location.casefold() or (t == "india" and INDIA_LOCATION.search(location))
+                                          for t in locations)))
 
 
 def candidates():
-    yield from (p for p in employer_feeds() if relevant(p.title, p.location, p.description))
+    official = list(employer_feeds())
     adapters = [fetch_internshala_listings, fetch_naukri_listings, fetch_linkedin_listings]
     for fetch in adapters if os.getenv("AGENT_USE_EXISTING_BOARDS", "1") == "1" else []:
         try:
@@ -242,6 +367,8 @@ def candidates():
                 post = inspect(Posting(row["id"], link, row["title"], row["company"], row["location"], source_url=link))
                 if post.status == "open" and post.description:
                     yield post
+    # Keep the original employer URL when a board lists the same opening.
+    yield from official
 
 
 def save_posting(db, post):

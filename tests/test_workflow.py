@@ -18,7 +18,7 @@ from bs4 import BeautifulSoup
 from agent.ats_scoring import Requirement, evaluate_eligibility, evidence_for, rubric, score, semantic_review
 from agent.cloud_digest import build_message, prepare
 from agent.delivery import deliver_pending, resolve_delivery
-from agent.discovery import Posting, canonical, ingest, inspect
+from agent.discovery import Posting, canonical, employer_feeds, ingest, inspect
 from agent.settings import Settings
 from agent.service import Service
 from agent.web import handler_for
@@ -154,6 +154,51 @@ class WorkflowTest(unittest.TestCase):
         with self.store.connect() as db:
             result = db.execute("SELECT state FROM delivery WHERE id=?", (digest,)).fetchone()[0]
         self.assertEqual(result, "accepted")
+
+    def test_ashby_uses_listed_jobs_and_checks_the_exact_opening(self):
+        job_id = "93ff65d2-f0cd-4fd1-b76f-b2e350f2d6c8"
+        role = {
+            "id": job_id, "title": "AI Engineer Intern", "isListed": True, "location": "Remote",
+            "secondaryLocations": [{"location": "Bengaluru"}], "descriptionPlain": "Develop Python software",
+            "jobUrl": "https://jobs.ashbyhq.com/sample/" + job_id,
+            "applyUrl": "https://jobs.ashbyhq.com/sample/" + job_id + "/application",
+        }
+
+        def serve(rows):
+            def fetch(url, **kwargs):
+                self.assertTrue(url.startswith("https://api.ashbyhq.com/posting-api/job-board/sample"))
+                return url, 200, json.dumps({"jobs": rows})
+            return fetch
+
+        env = {"AGENT_USE_DEFAULT_EMPLOYERS": "0", "AGENT_LOCATIONS": "India",
+               "AGENT_ROLE_KEYWORDS": "software", "AGENT_EMPLOYERS": json.dumps([
+                   {"type": "ashby", "board": "sample", "company": "Employer", "india_only": True,
+                    "technical_only": True}
+               ])}
+        with patch.dict(os.environ, env):
+            matches = list(employer_feeds(serve([role, {**role, "isListed": False},
+                {**role, "title": "Product Ops Intern"}, {**role, "secondaryLocations": []}])))
+        self.assertEqual(len(matches), 1)
+        self.assertIn("url:" + role["applyUrl"], matches[0].keys())
+        link = Posting("selection", role["applyUrl"], role["title"], "Employer")
+        self.assertEqual(inspect(link, serve([role])).status, "open")
+        self.assertEqual(inspect(link, serve([])).status, "closed")
+        self.assertEqual(inspect(link, serve([{**role, "isListed": False}])).status, "closed")
+
+    def test_greenhouse_company_career_link_rechecks_the_exact_job(self):
+        original = "https://www.rubrik.com/company/careers/departments/job.123?gh_jid=123"
+        post = Posting("selection", original, "Software Engineer Intern", "Rubrik")
+        job = {"id": 123, "absolute_url": original, "title": post.title,
+               "location": {"name": "Bangalore"}, "content": "<p>Develop Python software</p>"}
+
+        def fetch(url, **kwargs):
+            self.assertEqual(url, "https://boards-api.greenhouse.io/v1/boards/rubrik/jobs/123")
+            return url, 200, json.dumps(job)
+
+        self.assertEqual(inspect(post, fetch).url, original)
+        self.assertEqual(inspect(post, fetch).status, "open")
+        job["application_deadline"] = "2001-01-01"
+        self.assertEqual(inspect(post, fetch).status, "closed")
 
     def test_posting_inspection_blocks_expired_and_unknown_pages(self):
         def mock_page(html):

@@ -1,0 +1,44 @@
+[
+  {
+    "type": "lever",
+    "board": "drivetrain",
+    "company": "Drivetrain"
+  },
+  {
+    "type": "greenhouse",
+    "board": "rubrik",
+    "company": "Rubrik",
+    "career_host": "www.rubrik.com"
+  },
+  {
+    "type": "greenhouse",
+    "board": "gleanwork",
+    "company": "Glean"
+  },
+  {
+    "type": "greenhouse",
+    "board": "databricks",
+    "company": "Databricks",
+    "career_host": "databricks.com"
+  },
+  {
+    "type": "ashby",
+    "board": "sarvam",
+    "company": "Sarvam AI"
+  },
+  {
+    "type": "ashby",
+    "board": "Meraki-Labs",
+    "company": "Meraki Labs"
+  },
+  {
+    "type": "ashby",
+    "board": "altimate",
+    "company": "Altimate AI"
+  },
+  {
+    "type": "ashby",
+    "board": "composio",
+    "company": "Composio"
+  }
+]
