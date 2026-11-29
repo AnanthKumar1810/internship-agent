@@ -1,102 +1,41 @@
-# Internship Alert Agent
 
-Scrapes **Internshala**, **Naukri**, and **LinkedIn (public search pages only)**
-for AI/ML, IoT, Edge AI, and Computer Vision internships, and emails you when
-new ones show up. Runs on a schedule via GitHub Actions — no server needed.
+# Internship Agent
 
-## How it works
+A personal workflow for finding internships and preparing evidence-backed resume drafts. It extends the original Internshala, Naukri, LinkedIn and email agent.
 
-```
-agent/
-  config.py              # keywords, categories, email settings
-  filters.py              # keyword relevance matching
-  dedup.py                 # tracks which listings you've already been emailed about
-  notify.py                # builds and sends the email
-  main.py                    # orchestrates: fetch -> filter -> dedup -> email
-  sources/
-    internshala.py          # public category pages, no login
-    naukri.py                # public search pages, no login
-    linkedin_public.py        # public "jobs-guest" search endpoint, no login
-seen_listings.json         # state file, committed back to the repo each run
-.github/workflows/scrape.yml  # runs every 4 hours
-```
+## Start on Windows
 
-## Setup
+1. Double-click **Start Internship Agent.cmd**. Keep the launcher open while you use the agent.
+2. Open [the private dashboard](http://localhost:8765).
+3. Use **Run discovery** for a live search or **Add an internship manually** to paste a verified opening and its full description. Choose **Pursue** and refresh the dashboard to download the result.
+4. Review the resume and apply using the employer link. If email credentials are absent, the digest and resume emails are available under **Email outbox** as previews.
 
-### 1. Push this to a GitHub repo
-```bash
-cd internship-agent
-git init
-git add .
-git commit -m "Initial commit"
-git remote add origin https://github.com/<you>/internship-agent.git
-git push -u origin main
-```
+The launcher uses the bundled Python runtime if it is available alongside Tectonic. Otherwise install Python 3.11+ and Tectonic and put them on PATH. It installs Python packages on the first run. Tectonic may download packages when it first compiles a PDF.
 
-### 2. Set up email sending
-Easiest path: a Gmail account with an **App Password** (not your real password —
-Google requires 2FA enabled, then generate one at
-myaccount.google.com → Security → App passwords).
+From PowerShell, use **.\Start.ps1 demo** for an isolated sample with two openings. Pursue the voice role and skip the other. The sample shows an email digest in the outbox and never sends real email. If the regular dashboard is open, stop it first or set AGENT_PORT to a different port before launching demo mode.
 
-### 3. Add GitHub Actions secrets
-In your repo → Settings → Secrets and variables → Actions → New repository secret:
+## Your private settings
 
-| Secret | Value |
-|---|---|
-| `SMTP_HOST` | `smtp.gmail.com` |
-| `SMTP_PORT` | `587` |
-| `SMTP_USER` | your Gmail address |
-| `SMTP_PASS` | the 16-character app password |
-| `EMAIL_TO` | where alerts should be sent (can be the same address) |
+Local profile and draft data live in **.private/**, which Git ignores. The starter profile on the original machine was populated from an existing LaTeX resume. Check the contact fields, skills, education, and achievements before using it. To set up another machine, copy **examples/profile.json** into **.private/profile.json** and replace the sample values. Set eligibility facts only after confirming them. Use eligibility.enrolled for current enrollment, eligibility.graduation for the YYYY-MM graduation month, or eligibility.confirmed_answers for exact posting conditions paired with true or false.
 
-### 4. Enable Actions and test it
-Go to the **Actions** tab → "Internship Alert Agent" → **Run workflow** to trigger
-it manually first, instead of waiting 4 hours. Check the run logs to confirm each
-source fetched listings.
+- **Portfolio.** The five built-in projects use reviewed bullet records pinned to GitHub commits. The agent verifies supporting anchors in code, tests, workflow files, or documentation and caches GitHub files by commit. You can add more reviewed claims in **.private/portfolio.json** using **examples/portfolio.json** as the schema, then use **.\Start.ps1 sync-evidence**. If a repository uses private access, supply a fine-grained read token as AGENT_GITHUB_TOKEN. Updating claims to a newer commit requires reviewing the claim and its anchors. The agent does not promote repository text into a claim about your personal ownership on its own.
+- **Resume template.** The bundled template preserves the styling of the original LaTeX preamble. To supply a new template, copy **examples/template.tex** to **.private/template.tex**, apply your changes and keep exactly one **%%TAILORED_RESUME_BODY%%** marker. The template should provide the project and role macros, and keep the generated body in reading order.
+- **Email.** Copy **.env.example** to **.env**, then configure SMTP_USER, SMTP_PASS and EMAIL_TO for your own mailbox. SMTP on port 587 uses STARTTLS. Optional **AGENT_PREVIEW_ONLY=1** keeps all email in the outbox. Credentials stay in the private environment. Confirm delivery in your inbox before marking an uncertain send received or retrying it.
+- **Filters.** Use AGENT_ROLE_KEYWORDS and AGENT_LOCATIONS for comma-separated filters. Use AGENT_EMPLOYERS to add official Greenhouse or Lever feeds. Example JSON for testing the format: [{"type":"greenhouse","board":"an-employer-board-token","company":"Employer Name"}]. Listings from the original boards need an available posting page and enough application detail to establish that the role is open. Board pages that are blocked or ambiguous are skipped. Official feeds and the manual add form are usable independently.
+- **Optional semantic review.** Configure AGENT_MODEL and an OpenAI-compatible AGENT_MODEL_URL if you want model-assisted qualification extraction and semantic review. An external model receives public posting text and selected project excerpts. Contact fields, eligibility facts and credentials are omitted. Model suggestions require a verbatim excerpt and appear as review suggestions. The coverage numbers are calculated from the local rubric.
 
-## Tuning
+## Scheduling and links
 
-- Edit `KEYWORDS` in `config.py` to widen/narrow what counts as relevant.
-- Edit `INTERNSHALA_CATEGORIES`, `NAUKRI_SEARCH_KEYWORDS`, `LINKEDIN_KEYWORDS`
-  to change what's searched per source.
-- Change the cron schedule in `.github/workflows/scrape.yml` (currently every 4h).
+Local mode runs discovery daily at **19:15 India time** by default while the service is running. Customize AGENT_DAILY_TIME and AGENT_TIMEZONE. It never sends an empty digest. The 24-hour interval is a search schedule, and a previously unseen older opening can qualify. Original posting URLs, requisition IDs where available, and board aliases suppress repeated entries. Imported IDs from the original history are presumed seen.
 
-## Important caveats — read before relying on this
+Email decision links use **localhost** by default and work on the machine running the agent. To use them from your phone, host this single service behind a trusted HTTPS reverse proxy, set AGENT_PUBLIC_URL to that HTTPS origin, and set AGENT_PASSWORD to a strong private password. The dashboard username is **agent**. Email choice links are scoped to one opening and require a confirmation click. Configure the proxy to avoid logging those URLs. Keep the database and output directory on persistent disk.
 
-**Site markup changes.** Naukri and Internshala redesign their pages
-periodically, and the CSS selectors in `sources/*.py` will break when they do.
-If a run's logs show "0 listings" from a source that used to work, open that
-site in a browser, view the page source, and update the `soup.select(...)`
-line to match the new markup.
+The GitHub Actions workflow defaults to sending a daily digest using the repository's existing SMTP secrets. This runs at 19:15 IST even when the computer is off. It reserves new listing identities in the repository before sending, and silence means there were no new matching openings unless the run failed. An explicit SMTP refusal releases reservations for a future run. If acceptance is uncertain, check the Actions log and inbox before releasing the reservations. The digest includes the original application URLs. Its Pursue and Skip links open the private dashboard on the computer running the agent. Starting a draft still requires confirming the choice there.
 
-**Naukri may render client-side.** If `sources/naukri.py` consistently returns
-nothing even though naukri.com clearly has listings for your query, it likely
-means the results are loaded via JavaScript rather than present in the raw
-HTML. The fix at that point is swapping `requests` for a headless browser
-(Playwright), which is a bigger change — happy to help build that if it comes
-to that, but it also costs more in CI minutes.
+For phone links and full hosted delivery, set **AGENT_SCHEDULE=github** and **AGENT_DISPATCH_TOKEN** on the HTTPS service, then set the matching **INTERNSHIP_AGENT_URL** repository variable and **INTERNSHIP_AGENT_DISPATCH_TOKEN** secret. This selects the private-service workflow. Configure SMTP on that service to receive completed resumes by email. The local dashboard can otherwise provide them as downloads and previews.
 
-**LinkedIn is intentionally limited to public, unauthenticated search
-results** — the same guest endpoint LinkedIn serves to logged-out visitors
-and search-engine crawlers. This deliberately avoids logging in, using
-cookies/sessions, or working around any bot-detection wall. The tradeoff is
-fewer results and less detail than the logged-in Jobs UI, and LinkedIn may
-still rate-limit or block the IP the requests come from (GitHub Actions
-runners share IP ranges other people have used for scraping). If that
-happens consistently, the more sustainable path is LinkedIn's own **Job
-Alert emails** (set one up in the LinkedIn UI) forwarded into a parsing
-rule, rather than pushing harder on the scraper — I'd rather flag that now
-than have this quietly turn into something that fights LinkedIn's
-anti-bot systems.
+## ATS results
 
-**Respect rate limits.** The `DELAY_BETWEEN_REQUESTS_SEC` setting in
-`config.py` adds a pause between requests. Don't remove it or drop the
-schedule below a few hours — hammering these sites is how you get an IP
-or account blocked.
+The checks run against the exact compiled PDF. The report includes application conditions that need confirmation, two PDF text extraction passes, required and preferred coverage, the reason and extracted evidence for each requirement, and the project sources behind the bullets. The coverage number is the percentage of parsed criteria fully demonstrated on the PDF. A partial result earns no full credit. A layout problem holds the email and gives you the report and an option to retry from the dashboard. These are applicant-side diagnostics. Employer decisions can use application answers and criteria unavailable to this agent.
 
-## Running locally (for testing/debugging selectors)
-```bash
-pip install -r requirements.txt
-export SMTP_USER=... SMTP_PASS=... EMAIL_TO=...
-python -m agent.main
-```
+There is no form submission in this workflow. The agent sends review materials only to your configured mailbox.

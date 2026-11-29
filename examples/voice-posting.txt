@@ -1,0 +1,8 @@
+Required Qualifications
+Currently enrolled as a student
+Experience with WebRTC
+Experience building real-time audio systems
+Experience with interruption handling
+Preferred Qualifications
+Voice activity detection
+Experience with production Kubernetes deployments

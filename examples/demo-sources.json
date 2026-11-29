@@ -1,0 +1,110 @@
+[
+  {
+    "repo": "AnanthKumar1810/Interview-mirror-ai",
+    "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+    "path": "docs/RTC_LIVEKIT.md",
+    "text": "browser over WebRTC\nFastAPI\nVAD interruption\nGnani\nTelugu uses VAD-only"
+  },
+  {
+    "repo": "AnanthKumar1810/Interview-mirror-ai",
+    "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+    "path": "rtc_agent.py",
+    "text": "AgentSession(\nsilero.VAD.load\ncancel_speech\nfrom livekit.plugins import gnani, silero"
+  },
+  {
+    "repo": "AnanthKumar1810/Interview-mirror-ai",
+    "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+    "path": "tests/test_rtc_turn_lab.py",
+    "text": "def test_"
+  },
+  {
+    "repo": "AnanthKumar1810/Interview-mirror-ai",
+    "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+    "path": "docs/RTC_TURN_TAKING_LAB.md",
+    "text": "synthetic"
+  },
+  {
+    "repo": "AnanthKumar1810/agentforge",
+    "commit": "7ea7baa13fb961c31e26bca6e85afc1afc8a4dd2",
+    "path": "agentforge/api.py",
+    "text": "FastAPI\n@app.post(\"/jobs\"\nRunReport"
+  },
+  {
+    "repo": "AnanthKumar1810/agentforge",
+    "commit": "7ea7baa13fb961c31e26bca6e85afc1afc8a4dd2",
+    "path": "agentforge/engine.py",
+    "text": "validate_workspace\nrepair_limit"
+  },
+  {
+    "repo": "AnanthKumar1810/agentforge",
+    "commit": "7ea7baa13fb961c31e26bca6e85afc1afc8a4dd2",
+    "path": ".github/workflows/tests.yml",
+    "text": "pytest -q"
+  },
+  {
+    "repo": "AnanthKumar1810/trackc-speech-analysis",
+    "commit": "c4c33c8bb634c46454f315104d1feb596c5b775e",
+    "path": "src/core.py",
+    "text": "mfcc\nf0_hz"
+  },
+  {
+    "repo": "AnanthKumar1810/trackc-speech-analysis",
+    "commit": "c4c33c8bb634c46454f315104d1feb596c5b775e",
+    "path": "README.md",
+    "text": "Forced alignment"
+  },
+  {
+    "repo": "AnanthKumar1810/trackc-speech-analysis",
+    "commit": "c4c33c8bb634c46454f315104d1feb596c5b775e",
+    "path": "src/evaluate_retrained_model.py",
+    "text": "Held-out\nsynthetic edits"
+  },
+  {
+    "repo": "AnanthKumar1810/footfall-lab",
+    "commit": "c0b30541eef7f7aacb3e883639c0b22c66da4c96",
+    "path": "src/footfall/vision.py",
+    "text": "YOLO\nByteTrack/BoT-SORT"
+  },
+  {
+    "repo": "AnanthKumar1810/footfall-lab",
+    "commit": "c0b30541eef7f7aacb3e883639c0b22c66da4c96",
+    "path": "README.md",
+    "text": "YOLO11n"
+  },
+  {
+    "repo": "AnanthKumar1810/footfall-lab",
+    "commit": "c0b30541eef7f7aacb3e883639c0b22c66da4c96",
+    "path": "src/footfall/cli.py",
+    "text": "Export trusted local YOLO weights to ONNX"
+  },
+  {
+    "repo": "AnanthKumar1810/footfall-lab",
+    "commit": "c0b30541eef7f7aacb3e883639c0b22c66da4c96",
+    "path": "src/footfall/api.py",
+    "text": "ONNX preset uses CPU execution"
+  },
+  {
+    "repo": "AnanthKumar1810/footfall-lab",
+    "commit": "c0b30541eef7f7aacb3e883639c0b22c66da4c96",
+    "path": "tests/test_integration.py",
+    "text": "test_full_synthetic_run"
+  },
+  {
+    "repo": "AnanthKumar1810/internship-agent",
+    "commit": "8ea6c5df1a203ada025e63fbde03ca80f84dee49",
+    "path": "agent/main.py",
+    "text": "fetch_internshala_listings\nsplit_new\nsend_email"
+  },
+  {
+    "repo": "AnanthKumar1810/internship-agent",
+    "commit": "8ea6c5df1a203ada025e63fbde03ca80f84dee49",
+    "path": ".github/workflows/scrape.yml",
+    "text": "cron:\nworkflow_dispatch"
+  },
+  {
+    "repo": "AnanthKumar1810/internship-agent",
+    "commit": "8ea6c5df1a203ada025e63fbde03ca80f84dee49",
+    "path": "agent/notify.py",
+    "text": "smtplib.SMTP"
+  }
+]

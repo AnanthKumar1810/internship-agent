@@ -1,0 +1,18 @@
+{
+  "name": "Sample Candidate",
+  "email": "candidate@example.com",
+  "phone": "+91 90000 00000",
+  "location": "Visakhapatnam, India",
+  "school": "Example College of Engineering",
+  "degree": "B.Tech. in Computer Science",
+  "graduation_label": "Expected May 2028",
+  "headline": "Computer Science Undergraduate",
+  "github": "github.com/AnanthKumar1810",
+  "skills": [
+    "Python",
+    "FastAPI",
+    "Git"
+  ],
+  "eligibility": {},
+  "achievements": []
+}

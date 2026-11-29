@@ -1,0 +1,297 @@
+[
+  {
+    "name": "InterviewMirror AI",
+    "url": "https://github.com/AnanthKumar1810/Interview-mirror-ai",
+    "subtitle": "Python, LiveKit, WebRTC, FastAPI",
+    "claims": [
+      {
+        "text": "Implemented an opt-in LiveKit WebRTC path for streaming microphone audio in real time, alongside a FastAPI WebSocket interview flow.",
+        "scope": "implementation checked",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/Interview-mirror-ai",
+            "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+            "path": "docs/RTC_LIVEKIT.md",
+            "anchors": [
+              "browser over WebRTC",
+              "FastAPI"
+            ]
+          },
+          {
+            "repo": "AnanthKumar1810/Interview-mirror-ai",
+            "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+            "path": "rtc_agent.py",
+            "anchors": [
+              "AgentSession("
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Built interruption handling for spoken interview prompts using Silero VAD and LiveKit speech playback cancellation.",
+        "scope": "implementation checked",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/Interview-mirror-ai",
+            "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+            "path": "rtc_agent.py",
+            "anchors": [
+              "silero.VAD.load",
+              "cancel_speech"
+            ]
+          },
+          {
+            "repo": "AnanthKumar1810/Interview-mirror-ai",
+            "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+            "path": "docs/RTC_LIVEKIT.md",
+            "anchors": [
+              "VAD interruption"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Integrated Gnani speech recognition and speech synthesis adapters, with separate semantic or VAD-based end-of-turn behavior by language.",
+        "scope": "implementation checked",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/Interview-mirror-ai",
+            "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+            "path": "docs/RTC_LIVEKIT.md",
+            "anchors": [
+              "Gnani",
+              "Telugu uses VAD-only"
+            ]
+          },
+          {
+            "repo": "AnanthKumar1810/Interview-mirror-ai",
+            "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+            "path": "rtc_agent.py",
+            "anchors": [
+              "from livekit.plugins import gnani, silero"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Added automated testing for interruption, backchannel and turn-order handling with scripted synthetic scenarios.",
+        "scope": "synthetic regression coverage",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/Interview-mirror-ai",
+            "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+            "path": "tests/test_rtc_turn_lab.py",
+            "anchors": [
+              "def test_"
+            ]
+          },
+          {
+            "repo": "AnanthKumar1810/Interview-mirror-ai",
+            "commit": "efb11fd54fbbbb359d38cf2311543c218986cc1e",
+            "path": "docs/RTC_TURN_TAKING_LAB.md",
+            "anchors": [
+              "synthetic"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "AgentForge",
+    "url": "https://github.com/AnanthKumar1810/agentforge",
+    "subtitle": "Python, FastAPI, Pydantic, pytest",
+    "claims": [
+      {
+        "text": "Built a Python orchestration prototype with a FastAPI interface for background jobs and structured run reports.",
+        "scope": "implementation checked",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/agentforge",
+            "commit": "7ea7baa13fb961c31e26bca6e85afc1afc8a4dd2",
+            "path": "agentforge/api.py",
+            "anchors": [
+              "FastAPI",
+              "@app.post(\"/jobs\"",
+              "RunReport"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Implemented workspace validation and a bounded repair loop, and configured CI with pytest through GitHub Actions.",
+        "scope": "implementation and CI configuration checked",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/agentforge",
+            "commit": "7ea7baa13fb961c31e26bca6e85afc1afc8a4dd2",
+            "path": "agentforge/engine.py",
+            "anchors": [
+              "validate_workspace",
+              "repair_limit"
+            ]
+          },
+          {
+            "repo": "AnanthKumar1810/agentforge",
+            "commit": "7ea7baa13fb961c31e26bca6e85afc1afc8a4dd2",
+            "path": ".github/workflows/tests.yml",
+            "anchors": [
+              "pytest -q"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Track C Speech Analysis",
+    "url": "https://github.com/AnanthKumar1810/trackc-speech-analysis",
+    "subtitle": "Python, signal processing, MFCC, forced alignment",
+    "claims": [
+      {
+        "text": "Implemented an offline audio analysis pipeline that extracts MFCCs and fundamental frequency to compare paired speech recordings.",
+        "scope": "implementation checked",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/trackc-speech-analysis",
+            "commit": "c4c33c8bb634c46454f315104d1feb596c5b775e",
+            "path": "src/core.py",
+            "anchors": [
+              "mfcc",
+              "f0_hz"
+            ]
+          },
+          {
+            "repo": "AnanthKumar1810/trackc-speech-analysis",
+            "commit": "c4c33c8bb634c46454f315104d1feb596c5b775e",
+            "path": "README.md",
+            "anchors": [
+              "Forced alignment"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Evaluated a digital-edit classifier on held-out synthetic speech edits and documented the evaluation scope.",
+        "scope": "synthetic test scope",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/trackc-speech-analysis",
+            "commit": "c4c33c8bb634c46454f315104d1feb596c5b775e",
+            "path": "src/evaluate_retrained_model.py",
+            "anchors": [
+              "Held-out",
+              "synthetic edits"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Footfall Lab",
+    "url": "https://github.com/AnanthKumar1810/footfall-lab",
+    "subtitle": "Python, YOLO11n, ByteTrack, BoT-SORT, ONNX",
+    "claims": [
+      {
+        "text": "Built a computer vision prototype that integrates YOLO11n object detection with ByteTrack or BoT-SORT for video tracking.",
+        "scope": "implementation checked",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/footfall-lab",
+            "commit": "c0b30541eef7f7aacb3e883639c0b22c66da4c96",
+            "path": "src/footfall/vision.py",
+            "anchors": [
+              "YOLO",
+              "ByteTrack/BoT-SORT"
+            ]
+          },
+          {
+            "repo": "AnanthKumar1810/footfall-lab",
+            "commit": "c0b30541eef7f7aacb3e883639c0b22c66da4c96",
+            "path": "README.md",
+            "anchors": [
+              "YOLO11n"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Added ONNX export and CPU inference paths plus automated tests for a synthetic tracking and counting scenario.",
+        "scope": "implementation and synthetic coverage",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/footfall-lab",
+            "commit": "c0b30541eef7f7aacb3e883639c0b22c66da4c96",
+            "path": "src/footfall/cli.py",
+            "anchors": [
+              "Export trusted local YOLO weights to ONNX"
+            ]
+          },
+          {
+            "repo": "AnanthKumar1810/footfall-lab",
+            "commit": "c0b30541eef7f7aacb3e883639c0b22c66da4c96",
+            "path": "src/footfall/api.py",
+            "anchors": [
+              "ONNX preset uses CPU execution"
+            ]
+          },
+          {
+            "repo": "AnanthKumar1810/footfall-lab",
+            "commit": "c0b30541eef7f7aacb3e883639c0b22c66da4c96",
+            "path": "tests/test_integration.py",
+            "anchors": [
+              "test_full_synthetic_run"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Internship Alert Agent",
+    "url": "https://github.com/AnanthKumar1810/internship-agent",
+    "subtitle": "Python, GitHub Actions, SMTP",
+    "claims": [
+      {
+        "text": "Built a Python internship discovery job that combines multiple public sources, checks prior listing IDs and emails fresh results.",
+        "scope": "implementation checked",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/internship-agent",
+            "commit": "8ea6c5df1a203ada025e63fbde03ca80f84dee49",
+            "path": "agent/main.py",
+            "anchors": [
+              "fetch_internshala_listings",
+              "split_new",
+              "send_email"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "Configured scheduled GitHub Actions runs and SMTP email alerts for the original discovery prototype.",
+        "scope": "workflow and email source checked",
+        "sources": [
+          {
+            "repo": "AnanthKumar1810/internship-agent",
+            "commit": "8ea6c5df1a203ada025e63fbde03ca80f84dee49",
+            "path": ".github/workflows/scrape.yml",
+            "anchors": [
+              "cron:",
+              "workflow_dispatch"
+            ]
+          },
+          {
+            "repo": "AnanthKumar1810/internship-agent",
+            "commit": "8ea6c5df1a203ada025e63fbde03ca80f84dee49",
+            "path": "agent/notify.py",
+            "anchors": [
+              "smtplib.SMTP"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

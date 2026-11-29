@@ -1,2 +1,5 @@
-requests>=2.31.0
-beautifulsoup4>=4.12.0
+requests>=2.32.4,<3
+beautifulsoup4>=4.12,<5
+pypdf>=5.2,<8
+pdfplumber>=0.11,<1
+tzdata>=2025.2
