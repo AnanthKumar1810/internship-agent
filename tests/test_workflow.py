@@ -122,11 +122,15 @@ class WorkflowTest(unittest.TestCase):
         history.write_text('["board:legacy"]', encoding="utf-8")
         prepare([self.opening(), self.opening("second:alias", "?utm_source=news")], history, payload)
         self.assertTrue(payload.is_file())
-        with patch.dict(os.environ, {"SMTP_USER": "sender@example.com", "EMAIL_TO": "user@example.com"}):
+        with patch.dict(os.environ, {"SMTP_USER": "sender@example.com", "EMAIL_TO": "user@example.com", "AGENT_EMAIL_DASHBOARD_URL": ""}):
             message = build_message(json.loads(payload.read_text(encoding="utf-8")))
         body = message.get_body(preferencelist=("plain",)).get_content()
-        self.assertIn("choice=pursue", body)
-        self.assertIn("choice=skip", body)
+        self.assertNotIn("localhost", body)
+        self.assertNotIn("choice=pursue", body)
+        with patch.dict(os.environ, {"SMTP_USER": "sender@example.com", "EMAIL_TO": "user@example.com", "AGENT_EMAIL_DASHBOARD_URL": "https://internships.example.com"}):
+            hosted = build_message(json.loads(payload.read_text(encoding="utf-8")))
+        self.assertIn("https://internships.example.com/import?", hosted.get_body(preferencelist=("plain",)).get_content())
+        self.assertIn("choice=pursue", hosted.get_body(preferencelist=("plain",)).get_content())
         identities = history.read_text(encoding="utf-8")
         self.assertIn("public:123", identities)
         self.assertNotIn("user@example.com", identities)
