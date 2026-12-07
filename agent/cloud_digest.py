@@ -8,7 +8,6 @@ import smtplib
 import uuid
 from email.message import EmailMessage
 from email.utils import formatdate
-from urllib.parse import urlencode
 
 from .delivery import send_smtp
 from .discovery import candidates, ingest
@@ -52,18 +51,19 @@ def build_message(payload):
     mail["Message-ID"] = "<" + uuid.UUID(hex=payload["id"]).hex + "@internship-agent.local>"
     rows = payload["openings"]
     mail["Subject"] = f"{len(rows)} new internship opening(s)"
-    lines = ["Open the application link to check the role. For draft preparation, start Internship Agent "
-             "on your computer before opening a Pursue or Skip link.", ""]
-    sections = [f"<p>{html.escape(lines[0])}</p>"]
+    intro = (
+        "Open a listing to review it and apply. "
+        "To prepare a private resume draft, copy the listing URL into Agentship on your computer."
+    )
+    lines = [intro, ""]
+    sections = [f"<p>{html.escape(intro)}</p>"]
     for row in rows:
-        base = "http://localhost:8765/import?"
-        pursue = base + urlencode({**row, "choice": "pursue"})
-        skip = base + urlencode({**row, "choice": "skip"})
         label = f"{row['title']} · {row['company']} · {row['location']}"
-        lines += [label, f"Application: {row['url']}", "Pursue: " + pursue, "Skip: " + skip, ""]
+        url = row["url"]
+        lines += [label, f"View listing: {url}", ""]
         sections.append(
-            f'<p><strong>{html.escape(label)}</strong><br><a href="{html.escape(row["url"], quote=True)}">Application</a>'
-            f' · <a href="{html.escape(pursue, quote=True)}">Pursue</a> · <a href="{html.escape(skip, quote=True)}">Skip</a></p>'
+            f'<p><strong>{html.escape(label)}</strong><br>'
+            f'<a href="{html.escape(url, quote=True)}">View internship listing</a></p>'
         )
     mail.set_content("\n".join(lines))
     mail.add_alternative("".join(sections), subtype="html")
