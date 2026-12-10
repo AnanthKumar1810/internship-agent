@@ -1,3 +1,11 @@
+## Review the project
+
+Review a sample opportunity and trace the evidence behind a resume draft.
+
+**Try it.** Run `.\Start.ps1 demo` on Windows PowerShell for the isolated two-opening workflow. Open `http://localhost:8765/`, pursue the sample voice role and inspect the outbox preview. This mode sends no email.
+
+For a browser-only walkthrough, clone or download the repository and open [`review/index.html`](review/index.html). The example cases require no account or API key.
+
 
 # Internship Agent
 
